@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Universe Inside a Drop</title>
+<meta name="description" content="An interactive atlas of invisible worlds: dive into a single drop of water and explore its microbes, cells and molecules in 3D.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a science exhibition you can walk into; awe first, then precise biology and chemistry
+   IDEA a darkfield microscope slide: glowing specimens on black, eyepiece circles, scale bars, stain colours
+   PICTURE a floating 3D water drop in space with living particles inside; you dive in and the atlas opens
+   COLOUR darkfield ink #050d14, glow cyan #6ff3e6, chlorophyll green #9be35a, stain magenta #ff5fa2, pale #e9f6f5
+   TYPE Syne 800 for display, Inter for reading, JetBrains Mono only for scale numbers
+   LAYOUT laptop: full-bleed scene bands, tool beside its notes; phone: title, picture, controls stacked */
+:root{color-scheme:dark;--ink:#050d14;--ink2:#0a1a24;--ink3:#112835;--glow:#6ff3e6;--leaf:#9be35a;--stain:#ff5fa2;--pale:#e9f6f5;--soft:#9fb8bf;--line:#1d3a47;
+--disp:"Syne",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--ink);color:var(--pale);font:16px/1.6 var(--body);overflow-x:clip}
+a{color:var(--glow)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--glow);outline-offset:3px}
+h1,h2,h3{font-family:var(--disp);letter-spacing:-.02em;line-height:1.05;text-wrap:balance;margin:0}
+h2{font-size:clamp(32px,4.4vw,54px);margin-bottom:12px}
+h3{font-size:22px;margin-bottom:8px}
+p{margin:0 0 12px}
+.band{padding-block:clamp(48px,7vw,104px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.lead{font-size:18px;color:var(--soft);max-width:64ch}
+.note{font-size:14px;color:var(--soft)}
+.tag{display:inline-block;font-size:13px;font-weight:600;color:var(--ink);background:var(--glow);border-radius:999px;padding:3px 12px;margin-bottom:14px}
+.tag.chem{background:var(--stain)}.tag.leaf{background:var(--leaf)}
+.btn{appearance:none;border:0;cursor:pointer;background:var(--glow);color:var(--ink);font-weight:700;font-size:16px;padding:13px 22px;border-radius:999px;min-height:48px;display:inline-flex;align-items:center;gap:10px;text-decoration:none;transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 0 24px rgba(111,243,230,.5)}
+.btn.ghost{background:transparent;color:var(--pale);box-shadow:inset 0 0 0 1.5px var(--pale)}
+.chip{appearance:none;cursor:pointer;border:1.5px solid var(--line);background:var(--ink2);border-radius:12px;padding:9px 12px;font-weight:600;font-size:15px;text-align:left;min-height:44px;display:flex;align-items:center;gap:10px;width:100%}
+.chip:hover{border-color:var(--glow)}
+.chip[aria-pressed=true]{border-color:var(--glow);background:var(--ink3);box-shadow:inset 3px 0 0 var(--glow)}
+.chip i{width:12px;height:12px;border-radius:50%;flex:none}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden;flex-wrap:wrap}
+.seg button{appearance:none;border:0;background:transparent;padding:8px 14px;cursor:pointer;font-size:14px;font-weight:600;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--glow);color:var(--ink)}
+label.f{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--soft)}
+input[type=range]{width:100%;accent-color:var(--glow);min-height:32px}
+select{background:var(--ink2);border:1.5px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px;font-size:16px}
+.mono{font-family:var(--mono);font-size:13px}
+.panel{background:var(--ink2);border:1px solid var(--line);border-radius:18px;padding:18px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:15px}
+.kv b{color:var(--soft);font-weight:600;white-space:nowrap}
+.role{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;border-radius:999px;padding:3px 10px;border:1.5px solid currentColor}
+.role.bio{color:var(--leaf)}.role.chem{color:var(--stain)}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:16px;padding:10px max(5vw,16px);background:rgba(5,13,20,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--disp);font-weight:800;text-decoration:none;color:var(--pale);white-space:nowrap}
+.logo svg{width:28px;height:28px}
+.top nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:0 1 auto;margin-left:auto}
+.top nav a{flex:none;text-decoration:none;color:var(--soft);font-size:14px;font-weight:600;padding:8px 10px;border-radius:8px}
+.top nav a:hover{color:var(--glow);background:var(--ink2)}
+
+/* hero */
+.hero{position:relative;min-height:min(100svh,940px);display:grid;overflow:hidden}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.hero .txt{position:relative;z-index:2;align-self:end;padding:0 max(5vw,16px) clamp(30px,6vh,70px);max-width:720px;pointer-events:none}
+.hero .txt *{pointer-events:auto}
+.hero h1{font-size:clamp(44px,7.4vw,104px);font-weight:800;line-height:.95;margin-bottom:14px;text-shadow:0 4px 30px rgba(5,13,20,.9)}
+.hero h1 span{color:var(--glow)}
+.hero p.sub{font-size:20px;color:var(--pale);margin-bottom:22px;text-shadow:0 2px 12px var(--ink)}
+.hint{position:absolute;right:max(5vw,16px);bottom:28px;z-index:2;font-size:13px;color:var(--soft)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border-block:1px solid var(--line)}
+.stat{background:var(--ink);padding:22px max(2vw,14px)}
+.stat b{display:block;font-family:var(--disp);font-size:clamp(26px,3.2vw,40px);color:var(--glow);line-height:1.05;white-space:nowrap}
+.stat span{font-size:14px;color:var(--soft)}
+
+/* scale */
+.scale{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:center}
+.scalefig{position:relative;aspect-ratio:1/1;width:min(100%,600px);margin:0 auto;border-radius:50%;background:radial-gradient(circle,#0c2230 0,#050d14 70%);box-shadow:0 0 0 2px var(--line),0 0 60px rgba(111,243,230,.08) inset}
+.scalefig canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:50%}
+.fov{font-family:var(--disp);font-size:clamp(40px,6vw,72px);font-weight:800;color:var(--glow);line-height:1;white-space:nowrap}
+.inview{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:6px}
+.inview li{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:10px;background:var(--ink2);font-size:15px}
+.inview li span:last-child{color:var(--soft);font-family:var(--mono);font-size:13px;white-space:nowrap}
+.inview li.hit{box-shadow:inset 3px 0 0 var(--glow)}
+.jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.jump button{appearance:none;cursor:pointer;border:1.5px solid var(--line);background:transparent;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;min-height:36px}
+.jump button:hover{border-color:var(--glow);color:var(--glow)}
+
+/* microscope + molecules */
+.lab{display:grid;grid-template-columns:230px minmax(0,1fr) 320px;gap:20px;align-items:start}
+.list{display:grid;gap:8px}
+.eyewrap{position:relative}
+.eye{position:relative;aspect-ratio:1/1;border-radius:50%;overflow:hidden;background:#000;box-shadow:0 0 0 10px #0c1c26,0 0 0 12px var(--line),0 30px 60px -20px rgba(0,0,0,.9);touch-action:none;cursor:grab}
+.eye canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.eye::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 60px 20px rgba(0,0,0,.85);pointer-events:none}
+.eye.mol{border-radius:24px}
+.eye.mol::after{border-radius:24px;box-shadow:inset 0 0 40px 10px rgba(0,0,0,.6)}
+.scalebar{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);display:grid;justify-items:center;gap:4px;z-index:2;pointer-events:none}
+.scalebar i{display:block;height:4px;background:var(--pale);border-radius:2px}
+.scalebar span{font-family:var(--mono);font-size:12px;color:var(--pale);text-shadow:0 1px 4px #000}
+.ctrl{display:grid;gap:12px;margin-top:18px}
+.info h3{font-size:28px}
+.info .lat{font-style:italic;color:var(--soft);margin:-4px 0 10px}
+.fact{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--ink3);font-size:15px}
+.fact b{color:var(--glow)}
+
+/* ecosystem */
+.eco{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:start}
+.tank{position:relative;aspect-ratio:16/10;border-radius:24px;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#0e2a36,#050d14 75%);border:1px solid var(--line)}
+.tank canvas{position:absolute;inset:0;width:100%;height:100%}
+.pops{display:grid;gap:10px}
+.pop{display:grid;grid-template-columns:110px minmax(0,1fr) 52px;gap:10px;align-items:center;font-size:14px}
+.pop .bar{height:10px;border-radius:6px;background:var(--ink3);overflow:hidden}
+.pop .bar i{display:block;height:100%;border-radius:6px;transition:width .3s}
+.pop .n{text-align:right;font-family:var(--mono);font-size:13px}
+.spark{width:100%;height:110px;display:block;background:var(--ink2);border-radius:12px;border:1px solid var(--line)}
+.toggles{display:flex;flex-wrap:wrap;gap:8px}
+
+/* hypothetical */
+.hypo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px;align-items:start}
+.opts{display:grid;gap:14px}
+.opts .seg{width:100%}
+.card{background:linear-gradient(160deg,#10283a,#0a1a24);border:1px solid var(--line);border-radius:18px;padding:18px}
+.warn{display:inline-block;font-size:12px;font-weight:700;color:var(--ink);background:var(--stain);border-radius:6px;padding:2px 8px}
+
+/* team */
+.team{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.member{border-radius:20px;padding:24px;border:1px solid var(--line);background:var(--ink2);position:relative;overflow:hidden}
+.member::before{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;opacity:.18}
+.member.bio::before{background:var(--leaf)}.member.chem::before{background:var(--stain)}
+.member ul{margin:10px 0 0;padding-left:18px;color:var(--soft)}
+footer{border-top:1px solid var(--line);padding:30px max(5vw,16px) 40px;color:var(--soft);font-size:14px}
+footer .in{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.nogl{display:none}
+
+@media(max-width:1100px){.lab{grid-template-columns:200px minmax(0,1fr)}.lab .info{grid-column:1/-1}}
+@media(max-width:860px){
+ .scale,.eco,.hypo,.team{grid-template-columns:minmax(0,1fr)}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .lab{grid-template-columns:minmax(0,1fr)}
+ .list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .scalefig{max-width:520px;margin:0 auto}
+}
+@media(max-width:600px){
+ .logo span{display:none}
+ .hero{min-height:88svh}
+ .hint{display:none}
+ .pop{grid-template-columns:90px minmax(0,1fr) 44px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="#drop" aria-label="The Universe Inside a Drop, start">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 C16 3 6 15 6 21 a10 10 0 0 0 20 0 C26 15 16 3 16 3Z" fill="#6ff3e6"/><circle cx="13" cy="20" r="2.4" fill="#050d14"/><circle cx="19" cy="23" r="1.6" fill="#ff5fa2"/><circle cx="18" cy="17" r="1.2" fill="#9be35a"/></svg>
+    <span>The Universe Inside a Drop</span>
+  </a>
+  <nav aria-label="Sections"><a href="#scale">Scale</a><a href="#microscope">Microscope</a><a href="#ecosystem">Ecosystem</a><a href="#molecules">Molecules</a><a href="#hypothetical">Hypothetical</a><a href="#team">Team</a></nav>
+</header>
+
+<main>
+<section class="hero" id="drop" aria-labelledby="h1">
+  <canvas id="hero" aria-label="A drop of water floating in space with tiny living things moving inside it. Drag to turn it, select it to dive in." role="img"></canvas>
+  <div class="txt">
+    <h1 id="h1">The Universe <span>Inside a Drop</span></h1>
+    <p class="sub">An interactive atlas of invisible worlds.</p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn" type="button" id="dive">Dive into the drop</button><a class="btn ghost" href="#microscope">Open the microscope</a></div>
+  </div>
+  <p class="hint">Drag to turn the drop · select it to dive in</p>
+</section>
+
+<div class="stats" aria-label="One drop of seawater, typical estimates">
+  <div class="stat"><b>≈ 4.6 mm</b><span>across: one 50 µL drop</span></div>
+  <div class="stat"><b>1.7 × 10²¹</b><span>water molecules in it</span></div>
+  <div class="stat"><b>≈ 50,000</b><span>bacteria, in typical seawater</span></div>
+  <div class="stat"><b>≈ 500,000</b><span>viruses, in typical seawater</span></div>
+</div>
+<p class="note" style="padding:10px max(5vw,16px) 0;max-width:1240px;margin:0 auto">Seawater usually holds about a million bacteria and ten million viruses per millilitre; a drop is one twentieth of a millilitre. Pond water varies widely.</p>
+
+<section class="band" id="scale" aria-labelledby="sc-h">
+  <div class="in scale">
+    <div class="scalefig"><canvas id="scalecv" role="img" aria-label="Field of view at the chosen scale"></canvas></div>
+    <div>
+      <span class="tag">Powers of ten</span>
+      <h2 id="sc-h">Zoom from a drop to a single molecule</h2>
+      <p class="lead">Each step of the slider shrinks the field of view. Watch what fits inside the circle at each scale.</p>
+      <div class="fov" id="fov">5 mm</div>
+      <p class="note" style="margin:2px 0 8px">width of the circle</p>
+      <label class="vh" for="zoom" style="position:absolute;left:-9999px">Field of view</label>
+      <input type="range" id="zoom" min="0" max="1000" value="0" aria-label="Zoom level">
+      <div class="note" style="display:flex;justify-content:space-between"><span>5 mm</span><span>0.1 nm</span></div>
+      <ul class="inview" id="inview"></ul>
+      <div class="jump" id="jump"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="microscope" aria-labelledby="mi-h" style="background:linear-gradient(#050d14,#071621)">
+  <div class="in">
+    <span class="tag leaf">The 3D microscope</span>
+    <h2 id="mi-h">Seven residents of a drop</h2>
+    <p class="lead">Pick a specimen, drag to turn it, scroll or pinch to zoom, and switch the illumination as a microscopist would.</p>
+    <div class="lab" style="margin-top:24px">
+      <div class="list" id="orglist" role="group" aria-label="Specimens"></div>
+      <div class="eyewrap">
+        <div class="eye" id="eye"><canvas id="micro" role="img" aria-label="Rotatable 3D model of the selected organism"></canvas><div class="scalebar"><i id="sbi"></i><span id="sbt"></span></div></div>
+        <div class="ctrl">
+          <div class="seg" role="group" aria-label="Illumination" id="illum"><button type="button" data-m="dark" aria-pressed="true">Darkfield</button><button type="button" data-m="bright" aria-pressed="false">Brightfield</button><button type="button" data-m="fluo" aria-pressed="false">Fluorescence</button></div>
+          <label class="f">Focus<input type="range" id="focus" min="0" max="100" value="100"></label>
+        </div>
+      </div>
+      <div class="info panel" id="orginfo" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="ecosystem" aria-labelledby="ec-h">
+  <div class="in">
+    <span class="tag leaf">Microbial ecology</span>
+    <h2 id="ec-h">A food web you can switch on and off</h2>
+    <p class="lead">Algae turn light into food, bacteria live on what dissolves in the water, ciliates graze on bacteria, and viruses keep the bacteria in check. Change one thing and watch every population answer.</p>
+    <div class="eco" style="margin-top:24px">
+      <div>
+        <div class="tank"><canvas id="tank" role="img" aria-label="Simulation of algae, bacteria, ciliates and viruses in a drop"></canvas></div>
+        <p class="note" style="margin-top:8px">Simplified model for exploring cause and effect. Numbers and speeds are not to scale.</p>
+      </div>
+      <div class="panel" style="display:grid;gap:14px">
+        <div class="toggles"><button class="btn" type="button" id="light" aria-pressed="true">Light: on</button><button class="btn ghost" type="button" id="feed">Add nutrients</button><button class="btn ghost" type="button" id="phage">Add viruses</button><button class="btn ghost" type="button" id="ecoreset">Reset</button></div>
+        <label class="f">Temperature: <span id="tval">20 °C</span><input type="range" id="temp" min="2" max="40" value="20"></label>
+        <div class="pops" id="pops"></div>
+        <canvas class="spark" id="spark" aria-label="Population history"></canvas>
+        <p class="note" id="ecomsg" aria-live="polite" style="margin:0"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="molecules" aria-labelledby="mo-h" style="background:linear-gradient(#050d14,#140a17 60%,#050d14)">
+  <div class="in">
+    <span class="tag chem">Molecular structures</span>
+    <h2 id="mo-h">The chemistry that holds a drop together</h2>
+    <p class="lead">Atoms drawn to scale with real bond lengths and angles. Turn each structure, and heat the water to watch its hydrogen bonds break.</p>
+    <div class="lab" style="margin-top:24px">
+      <div class="list" id="mollist" role="group" aria-label="Molecules"></div>
+      <div>
+        <div class="eye mol" id="moleye"><canvas id="molcv" role="img" aria-label="Rotatable 3D model of the selected molecule"></canvas><div class="scalebar"><i id="msbi"></i><span id="msbt"></span></div></div>
+        <div class="ctrl" id="molctrl"></div>
+      </div>
+      <div class="info panel" id="molinfo" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="hypothetical" aria-labelledby="hy-h">
+  <div class="in">
+    <span class="tag chem">Hypothetical ecosystems</span>
+    <h2 id="hy-h">Design a microbe for a world we have not visited</h2>
+    <p class="lead">Choose a body, a way to move, a source of energy and a home. The field notes compare your invention with real organisms that already live at the edges of life.</p>
+    <div class="hypo" style="margin-top:24px">
+      <div class="opts" id="opts"></div>
+      <div style="display:grid;gap:16px">
+        <div class="eye mol" style="aspect-ratio:16/10;cursor:grab" id="hypoeye"><canvas id="hypocv" role="img" aria-label="3D preview of the designed microbe"></canvas></div>
+        <div class="card" id="notes" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="team" aria-labelledby="te-h" style="background:var(--ink2)">
+  <div class="in">
+    <h2 id="te-h">Two scientists, two scales</h2>
+    <p class="lead">This atlas is built by two students who split the drop between them: one follows the living cells, the other the molecules and materials they are made of.</p>
+    <div class="team" style="margin-top:22px">
+      <div class="member bio"><span class="role bio">Cellular biology</span><h3 style="margin-top:12px">Cellular biology and microbial ecology</h3><p class="note">Organisms, cells and the food web.</p><ul><li>The 3D microscope specimens</li><li>The ecosystem model</li><li>Biological explanations across the atlas</li></ul></div>
+      <div class="member chem"><span class="role chem">Chemistry</span><h3 style="margin-top:12px">Molecular structures and chemical interactions</h3><p class="note">Molecules, bonds and the materials of life.</p><ul><li>The molecule viewer and hydrogen-bond model</li><li>Silica shells and membranes</li><li>Material environments in the hypothetical worlds</li></ul></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer><div class="in"><span>The Universe Inside a Drop · an interactive atlas of invisible worlds · 2026</span><span>Models are simplified for teaching; sizes and bond geometry follow textbook values.</span></div></footer>
+
+<script>
+{
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const TAU=Math.PI*2,GOLD=Math.PI*(3-Math.sqrt(5));
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const norm=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/l,v[1]/l,v[2]/l];};
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
+const mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+function rotAxis(v,k,ang){k=norm(k);const c=Math.cos(ang),s=Math.sin(ang);return add(add(mul(v,c),mul(cross(k,v),s)),mul(k,dot(k,v)*(1-c)));}
+function fitCanvas(cv){const r=cv.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);const w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}return {W:w,H:h,d};}
+function visibleLoop(el,fn){let on=false,raf=0;const io=new IntersectionObserver(es=>{on=es[0].isIntersecting;if(on&&!raf)raf=requestAnimationFrame(tick);},{threshold:0.01});io.observe(el);
+  function tick(t){raf=0;if(!on)return;fn(t/1000);if(!reduced||fn.always)raf=requestAnimationFrame(tick);}
+  return ()=>{if(!raf)raf=requestAnimationFrame(tick);};}
+
+/* ================= tiny 3D engine on canvas 2D ================= */
+const LIGHT=norm([-0.45,0.6,0.75]);
+function makeView(cv,el){
+  const V={ax:-0.35,ay:0.6,zoom:1,auto:true,base:1,cv,ctx:cv.getContext("2d")};
+  let drag=null;const pts=new Map();
+  el.addEventListener("pointerdown",e=>{el.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);drag={x:e.clientX,y:e.clientY,ax:V.ax,ay:V.ay};V.auto=false;el.style.cursor="grabbing";if(pts.size===2){const [a,b]=[...pts.values()];V.pinch=[Math.hypot(a[0]-b[0],a[1]-b[1]),V.zoom];}});
+  el.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pts.size===2&&V.pinch){const [a,b]=[...pts.values()];V.zoom=clamp(V.pinch[1]*Math.hypot(a[0]-b[0],a[1]-b[1])/V.pinch[0],.5,4);return;}
+    if(drag){V.ay=drag.ay+(e.clientX-drag.x)*.01;V.ax=clamp(drag.ax+(e.clientY-drag.y)*.01,-1.5,1.5);}});
+  const up=e=>{pts.delete(e.pointerId);if(!pts.size){drag=null;V.pinch=null;el.style.cursor="grab";setTimeout(()=>V.auto=true,4000);}};
+  el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up);
+  el.addEventListener("wheel",e=>{e.preventDefault();V.zoom=clamp(V.zoom*(e.deltaY<0?1.1:.9),.5,4);},{passive:false});
+  return V;
+}
+function project(V,p,W,H){
+  let [x,y,z]=p;let c=Math.cos(V.ay),s=Math.sin(V.ay);const x1=c*x+s*z,z1=-s*x+c*z;c=Math.cos(V.ax);s=Math.sin(V.ax);const y2=c*y-s*z1,z2=s*y+c*z1;
+  const D=4,dep=D-z2/V.radius,f=D/Math.max(.4,dep),k=V.base*V.zoom*f;
+  return [W/2+x1*k,H/2-y2*k,dep,k,[x1,y2,z2]];
+}
+function rotN(V,n){let [x,y,z]=n;let c=Math.cos(V.ay),s=Math.sin(V.ay);const x1=c*x+s*z,z1=-s*x+c*z;c=Math.cos(V.ax);s=Math.sin(V.ax);return [x1,c*y-s*z1,s*y+c*z1];}
+/* items: s=sphere, d=dot (lit by normal), l=line, x=text */
+function render(V,items,o={}){
+  const cv=V.cv,ctx=V.ctx,{W,H,d}=fitCanvas(cv);
+  V.base=Math.min(W,H)*.4/V.radius;
+  const mode=o.mode||"dark";
+  ctx.globalCompositeOperation="source-over";
+  if(mode==="bright"){const g=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*.6);g.addColorStop(0,"#f4efe0");g.addColorStop(1,"#cfc7ae");ctx.fillStyle=g;}
+  else if(o.bg){ctx.fillStyle=o.bg;}else{const g=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*.6);g.addColorStop(0,mode==="fluo"?"#02060a":"#071822");g.addColorStop(1,"#000");ctx.fillStyle=g;}
+  ctx.fillRect(0,0,W,H);
+  const list=[];
+  for(const it of items){
+    if(it.t==="l"){const A=project(V,it.a,W,H),B=project(V,it.b,W,H);list.push({it,A,B,dep:(A[2]+B[2])/2});}
+    else{const P=project(V,it.p,W,H);list.push({it,P,dep:P[2]});}
+  }
+  list.sort((a,b)=>b.dep-a.dep);
+  if(mode!=="bright")ctx.globalCompositeOperation=o.additive===false?"source-over":"lighter";
+  for(const e of list){
+    const it=e.it,fade=clamp(1.25-(e.dep-3)*.45,.25,1);
+    const c=colorFor(it,mode);
+    if(it.t==="l"){ctx.strokeStyle=`rgba(${c[0]},${c[1]},${c[2]},${(it.al??.8)*fade})`;ctx.lineWidth=Math.max(.6,(it.w||1)*d*(it.ws?e.A[3]*it.ws/ (V.base):1));ctx.lineCap="round";if(it.dash)ctx.setLineDash([3*d,3*d]);ctx.beginPath();ctx.moveTo(e.A[0],e.A[1]);ctx.lineTo(e.B[0],e.B[1]);ctx.stroke();if(it.dash)ctx.setLineDash([]);}
+    else if(it.t==="d"){let lit=1;if(it.n){const n=rotN(V,it.n);lit=.3+.7*Math.max(0,dot(n,LIGHT));if(n[2]<0)lit*=.55;}
+      const r=Math.max(.7,(it.r||1)*e.P[3]),a=(it.al??.9)*fade*lit;ctx.fillStyle=`rgba(${c[0]},${c[1]},${c[2]},${a})`;
+      if(r<1.6)ctx.fillRect(e.P[0]-r,e.P[1]-r,r*2,r*2);else{ctx.beginPath();ctx.arc(e.P[0],e.P[1],r,0,TAU);ctx.fill();}}
+    else if(it.t==="s"){const r=Math.max(1,it.r*e.P[3]),x=e.P[0],y=e.P[1];
+      const g=ctx.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r);
+      g.addColorStop(0,`rgba(${Math.min(255,c[0]+90)},${Math.min(255,c[1]+90)},${Math.min(255,c[2]+90)},${(it.al??1)*fade})`);g.addColorStop(.55,`rgba(${c[0]},${c[1]},${c[2]},${(it.al??1)*fade})`);g.addColorStop(1,`rgba(${c[0]*.3|0},${c[1]*.3|0},${c[2]*.3|0},${(it.al??1)*fade})`);
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();}
+    else if(it.t==="x"){ctx.globalCompositeOperation="source-over";ctx.font=`600 ${13*d}px Inter,sans-serif`;ctx.fillStyle=mode==="bright"?"#14232b":"#e9f6f5";ctx.textAlign="center";ctx.lineWidth=4*d;ctx.strokeStyle=mode==="bright"?"rgba(244,239,224,.9)":"rgba(0,0,0,.75)";ctx.strokeText(it.s,e.P[0],e.P[1]);ctx.fillText(it.s,e.P[0],e.P[1]);if(mode!=="bright")ctx.globalCompositeOperation=o.additive===false?"source-over":"lighter";}
+  }
+  ctx.globalCompositeOperation="source-over";
+  return {W,H,d,pxPerUnit:V.base*V.zoom};
+}
+const FLUO={mem:[70,255,130],nuc:[80,140,255],chl:[255,50,60],sil:[90,110,150],fla:[60,200,110],dna:[80,140,255],etc:[120,180,160]};
+function colorFor(it,mode){
+  const c=it.c||[200,230,230];
+  if(mode==="fluo")return FLUO[it.k||"etc"]||c;
+  if(mode==="bright")return [c[0]*.35|0,c[1]*.35|0,c[2]*.35|0];
+  return c;
+}
+function niceBar(pxPerUnit,unit,dpr){
+  const target=110*dpr/pxPerUnit;const p=Math.pow(10,Math.floor(Math.log10(target)));let v=p;for(const m of [1,2,5,10])if(m*p<=target)v=m*p;
+  return {px:v*pxPerUnit/dpr,label:`${+v.toPrecision(3)} ${unit}`};
+}
+/* surface samplers */
+function ellipsoid(N,a,b,c,fn){const out=[];for(let i=0;i<N;i++){const y=1-2*(i+.5)/N,r=Math.sqrt(1-y*y),th=i*GOLD,u=[r*Math.cos(th),y,r*Math.sin(th)];const p=[a*u[0],b*u[1],c*u[2]];const n=norm([u[0]/a,u[1]/b,u[2]/c]);out.push(fn?fn(p,n):{p,n});}return out;}
+
+/* ================= HERO DROP ================= */
+{
+  const cv=$("#hero"),ctx=cv.getContext("2d");
+  seed=11;
+  const stars=Array.from({length:260},()=>({x:rnd(),y:rnd(),r:rnd()*1.3+.2,a:rnd()*.7+.2,z:rnd()}));
+  const bugs=Array.from({length:150},()=>{const u=norm([rnd()*2-1,rnd()*2-1,rnd()*2-1]),rr=Math.cbrt(rnd())*.85;return {p:mul(u,rr),k:Math.floor(rnd()*5),ang:rnd()*TAU,sp:rnd()*.6+.4,ph:rnd()*TAU};});
+  const view={ax:.2,ay:0,drag:null,mx:0,my:0};let dive=0,diving=false,t0=0;
+  cv.addEventListener("pointerdown",e=>{view.drag={x:e.clientX,y:e.clientY,ay:view.ay,ax:view.ax,moved:false};cv.setPointerCapture(e.pointerId);});
+  cv.addEventListener("pointermove",e=>{const r=cv.getBoundingClientRect();view.mx=(e.clientX-r.left)/r.width-.5;view.my=(e.clientY-r.top)/r.height-.5;
+    if(view.drag){const dx=e.clientX-view.drag.x,dy=e.clientY-view.drag.y;if(Math.hypot(dx,dy)>5)view.drag.moved=true;view.ay=view.drag.ay+dx*.008;view.ax=clamp(view.drag.ax+dy*.008,-1.2,1.2);}});
+  cv.addEventListener("pointerup",e=>{const d=view.drag;view.drag=null;if(d&&!d.moved){const r=cv.getBoundingClientRect(),g=geo(r.width,r.height);if(Math.hypot(e.clientX-r.left-g.cx,e.clientY-r.top-g.cy)<g.R)startDive();}});
+  function geo(W,H){const narrow=W<760;return {cx:narrow?W*.5:W*.64,cy:narrow?H*.36:H*.46,R:Math.min(W,H)*(narrow?.3:.34)};}
+  function startDive(){if(diving)return;diving=true;t0=performance.now();if(reduced){finish();}}
+  function finish(){diving=false;dive=0;document.getElementById("scale").scrollIntoView({behavior:reduced?"auto":"smooth"});}
+  $("#dive").addEventListener("click",startDive);
+  function frame(t){
+    const {W,H,d}=fitCanvas(cv);const w=W/d,h=H/d;ctx.setTransform(d,0,0,d,0,0);
+    if(diving){dive=clamp((performance.now()-t0)/1300,0,1);if(dive>=1)finish();}
+    const e=dive*dive*(3-2*dive);
+    const g0=ctx.createLinearGradient(0,0,0,h);g0.addColorStop(0,"#030a10");g0.addColorStop(1,"#071a24");ctx.fillStyle=g0;ctx.fillRect(0,0,w,h);
+    for(const s of stars){const x=(s.x*w+view.mx*-30*s.z+w)%w,y=(s.y*h+view.my*-30*s.z+h)%h;ctx.fillStyle=`rgba(233,246,245,${s.a*(.6+.4*Math.sin(t*1.3+s.x*40))})`;ctx.fillRect(x,y,s.r,s.r);}
+    const G=geo(w,h),R=G.R*(1+e*4.5),cx=G.cx+(w/2-G.cx)*e,cy=G.cy+(h/2-G.cy)*e;
+    if(!view.drag&&!reduced)view.ay+=.0035;
+    const halo=ctx.createRadialGradient(cx,cy,R*.8,cx,cy,R*1.7);halo.addColorStop(0,"rgba(111,243,230,.16)");halo.addColorStop(1,"rgba(111,243,230,0)");ctx.fillStyle=halo;ctx.fillRect(0,0,w,h);
+    ctx.beginPath();for(let i=0;i<=72;i++){const a=i/72*TAU,rr=R*(1+.014*Math.sin(3*a+t*1.4)+.009*Math.sin(5*a-t*1.1)+(a>Math.PI*1.2&&a<Math.PI*1.8?0:0));const x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr*1.02;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.closePath();
+    const body=ctx.createRadialGradient(cx-R*.25,cy-R*.3,R*.1,cx,cy,R);body.addColorStop(0,"rgba(20,70,80,.35)");body.addColorStop(.7,"rgba(30,110,120,.28)");body.addColorStop(1,"rgba(111,243,230,.55)");
+    ctx.save();ctx.fillStyle=body;ctx.fill();ctx.clip();
+    const c1=Math.cos(view.ay),s1=Math.sin(view.ay),c2=Math.cos(view.ax),s2=Math.sin(view.ax);
+    const ps=bugs.map(b=>{const p=b.p,wob=Math.sin(t*b.sp+b.ph)*.03;const x1=c1*(p[0]+wob)+s1*p[2],z1=-s1*(p[0]+wob)+c1*p[2],y2=c2*p[1]-s2*z1,z2=s2*p[1]+c2*z1;const f=3/(3-z2);return {b,x:cx+x1*R*f,y:cy-y2*R*f,z:z2,f};}).sort((a,b)=>a.z-b.z);
+    ctx.globalCompositeOperation="lighter";
+    for(const q of ps){const al=clamp(.35+q.z*.5,.12,.95),sz=R/60*q.f,b=q.b,an=b.ang+t*.3*b.sp;ctx.save();ctx.translate(q.x,q.y);ctx.rotate(an);
+      if(b.k===0){ctx.strokeStyle=`rgba(255,140,190,${al})`;ctx.lineWidth=sz*1.1;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-sz*1.6,0);ctx.lineTo(sz*1.6,0);ctx.stroke();}
+      else if(b.k===1){ctx.fillStyle=`rgba(155,227,90,${al})`;for(let j=0;j<4;j++){ctx.beginPath();ctx.arc(j*sz*1.2-sz*1.8,Math.sin(j+t)*sz*.2,sz*.6,0,TAU);ctx.fill();}}
+      else if(b.k===2){ctx.strokeStyle=`rgba(233,246,245,${al})`;ctx.lineWidth=sz*.35;ctx.beginPath();ctx.ellipse(0,0,sz*1.8,sz*1.8,0,0,TAU);ctx.stroke();for(let j=0;j<8;j++){ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(j/8*TAU)*sz*1.8,Math.sin(j/8*TAU)*sz*1.8);ctx.stroke();}}
+      else if(b.k===3){ctx.fillStyle=`rgba(111,243,230,${al*.6})`;ctx.beginPath();ctx.ellipse(0,0,sz*4,sz*1.5,0,0,TAU);ctx.fill();ctx.strokeStyle=`rgba(111,243,230,${al})`;ctx.lineWidth=.8;for(let j=-8;j<=8;j++){const xx=j*sz*.45,yy=Math.sqrt(Math.max(0,1-(xx/(sz*4))**2))*sz*1.5;ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx+Math.sin(t*6+j)*sz*.4,yy+sz*.6);ctx.stroke();}}
+      else{ctx.fillStyle=`rgba(155,227,90,${al*.5})`;ctx.beginPath();ctx.arc(0,0,sz*2.6,0,TAU);ctx.fill();ctx.fillStyle=`rgba(200,255,140,${al})`;for(let j=0;j<10;j++){ctx.fillRect(Math.cos(j*2.4)*sz*2.2,Math.sin(j*2.4)*sz*2.2,sz*.4,sz*.4);}}
+      ctx.restore();}
+    ctx.globalCompositeOperation="source-over";ctx.restore();
+    ctx.lineWidth=2;ctx.strokeStyle="rgba(170,255,245,.55)";ctx.stroke();
+    ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=R*.035;ctx.lineCap="round";ctx.beginPath();ctx.arc(cx,cy,R*.86,Math.PI*1.08,Math.PI*1.42);ctx.stroke();
+    ctx.fillStyle="rgba(255,255,255,.85)";ctx.beginPath();ctx.ellipse(cx-R*.42,cy-R*.52,R*.06,R*.035,-.6,0,TAU);ctx.fill();
+    const cau=ctx.createRadialGradient(cx+R*.2,cy+R*.75,0,cx+R*.2,cy+R*.75,R*.5);cau.addColorStop(0,"rgba(111,243,230,.35)");cau.addColorStop(1,"rgba(111,243,230,0)");ctx.fillStyle=cau;ctx.beginPath();ctx.arc(cx,cy,R,0,TAU);ctx.fill();
+    if(e>0){ctx.fillStyle=`rgba(5,13,20,${e*.9})`;ctx.fillRect(0,0,w,h);}
+  }
+  frame.always=true;visibleLoop(cv,frame)();
+  if(reduced){frame(0);}
+}
+
+/* ================= SCALE ================= */
+const SCALEOBJ=[
+ {n:"The drop",s:4.57e-3,c:"#6ff3e6",sh:"drop"},
+ {n:"Volvox colony",s:5e-4,c:"#9be35a",sh:"volvox",go:["org","volvox"]},
+ {n:"Tardigrade",s:4e-4,c:"#f0d6c4",sh:"tardi",go:["org","tardigrade"]},
+ {n:"Paramecium",s:2e-4,c:"#6ff3e6",sh:"param",go:["org","paramecium"]},
+ {n:"Diatom",s:5e-5,c:"#e9f6f5",sh:"diatom",go:["org","diatom"]},
+ {n:"Anabaena cell",s:5e-6,c:"#9be35a",sh:"chain",go:["org","anabaena"]},
+ {n:"E. coli bacterium",s:2e-6,c:"#ff5fa2",sh:"rod",go:["org","ecoli"]},
+ {n:"Bacteriophage T4",s:2e-7,c:"#ff5fa2",sh:"phage",go:["org","phage"]},
+ {n:"Cell membrane (thickness)",s:4e-9,c:"#e9f6f5",sh:"membrane",go:["mol","bilayer"]},
+ {n:"DNA double helix (width)",s:2e-9,c:"#7aa2ff",sh:"dna",go:["mol","dna"]},
+ {n:"Water molecule",s:2.8e-10,c:"#ff6b6b",sh:"water",go:["mol","water"]},
+ {n:"Silicon–oxygen bond",s:1.6e-10,c:"#d7d7ff",sh:"bond",go:["mol","silica"]}];
+function fmtLen(m){const u=[[1e-3,"mm"],[1e-6,"µm"],[1e-9,"nm"]];if(m>=1e-3)return +(m/1e-3).toPrecision(3)+" mm";if(m>=1e-6)return +(m/1e-6).toPrecision(3)+" µm";if(m>=1e-9)return +(m/1e-9).toPrecision(3)+" nm";return +(m/1e-9).toPrecision(2)+" nm";}
+{
+  const cv=$("#scalecv"),ctx=cv.getContext("2d"),z=$("#zoom");
+  const L0=Math.log10(5e-3),L1=Math.log10(1e-10);
+  function shape(sh,x,y,s,col,t){
+    ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=Math.max(1.5,s*.02);
+    const circ=(r,f)=>{ctx.beginPath();ctx.arc(x,y,r,0,TAU);f?ctx.fill():ctx.stroke();};
+    if(sh==="drop"){ctx.globalAlpha=.25;circ(s/2,1);ctx.globalAlpha=1;circ(s/2);}
+    else if(sh==="volvox"){ctx.globalAlpha=.18;circ(s/2,1);ctx.globalAlpha=1;for(let i=0;i<60;i++){const a=i*GOLD,r=s/2*Math.sqrt((i+.5)/60);ctx.fillRect(x+Math.cos(a)*r,y+Math.sin(a)*r,Math.max(1.5,s*.012),Math.max(1.5,s*.012));}circ(s/2);}
+    else if(sh==="tardi"){ctx.beginPath();ctx.ellipse(x,y,s/2,s/5,0,0,TAU);ctx.stroke();for(let i=0;i<4;i++){const xx=x-s*.3+i*s*.2;ctx.beginPath();ctx.moveTo(xx,y+s/5.5);ctx.lineTo(xx+Math.sin(t*3+i)*s*.02,y+s*.3);ctx.stroke();}}
+    else if(sh==="param"){ctx.beginPath();ctx.ellipse(x,y,s/2,s/6,.15,0,TAU);ctx.stroke();ctx.globalAlpha=.6;for(let i=0;i<40;i++){const a=i/40*TAU;ctx.beginPath();ctx.moveTo(x+Math.cos(a)*s/2,y+Math.sin(a)*s/6);ctx.lineTo(x+Math.cos(a)*(s/2+s*.03),y+Math.sin(a)*(s/6+s*.03));ctx.stroke();}ctx.globalAlpha=1;}
+    else if(sh==="diatom"){circ(s/2);for(let i=0;i<24;i++){const a=i/24*TAU;ctx.beginPath();ctx.moveTo(x+Math.cos(a)*s*.08,y+Math.sin(a)*s*.08);ctx.lineTo(x+Math.cos(a)*s/2,y+Math.sin(a)*s/2);ctx.stroke();}}
+    else if(sh==="chain"){circ(s/2);ctx.globalAlpha=.5;circ(s/2,1);ctx.globalAlpha=1;}
+    else if(sh==="rod"){const r=s/8;ctx.beginPath();ctx.moveTo(x-s/2+r,y-r);ctx.lineTo(x+s/2-r,y-r);ctx.arc(x+s/2-r,y,r,-Math.PI/2,Math.PI/2);ctx.lineTo(x-s/2+r,y+r);ctx.arc(x-s/2+r,y,r,Math.PI/2,Math.PI*1.5);ctx.stroke();}
+    else if(sh==="phage"){ctx.beginPath();for(let i=0;i<6;i++){const a=i/6*TAU+Math.PI/6;ctx.lineTo(x+Math.cos(a)*s*.2,y-s*.25+Math.sin(a)*s*.25);}ctx.closePath();ctx.stroke();ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+s*.3);ctx.stroke();for(const k of [-1,1]){ctx.beginPath();ctx.moveTo(x,y+s*.3);ctx.lineTo(x+k*s*.22,y+s*.45);ctx.stroke();}}
+    else if(sh==="membrane"){for(const k of [-1,1])for(let i=-6;i<=6;i++){ctx.beginPath();ctx.arc(x+i*s*.18,y+k*s*.42,s*.07,0,TAU);ctx.fill();ctx.beginPath();ctx.moveTo(x+i*s*.18,y+k*s*.35);ctx.lineTo(x+i*s*.18,y+k*s*.05);ctx.stroke();}}
+    else if(sh==="dna"){ctx.beginPath();for(let i=0;i<=40;i++){const yy=y-s*1.2+i*s*.06;ctx.lineTo(x+Math.sin(i*.6)*s/2,yy);}ctx.stroke();ctx.beginPath();for(let i=0;i<=40;i++){const yy=y-s*1.2+i*s*.06;ctx.lineTo(x+Math.sin(i*.6+2.4)*s/2,yy);}ctx.stroke();}
+    else if(sh==="water"){ctx.beginPath();ctx.arc(x,y,s*.3,0,TAU);ctx.fill();ctx.fillStyle="#e9f6f5";for(const k of [-1,1]){ctx.beginPath();ctx.arc(x+k*s*.3,y+s*.25,s*.18,0,TAU);ctx.fill();}}
+    else if(sh==="bond"){ctx.beginPath();ctx.arc(x-s/2,y,s*.25,0,TAU);ctx.fill();ctx.fillStyle="#ff6b6b";ctx.beginPath();ctx.arc(x+s/2,y,s*.2,0,TAU);ctx.fill();}
+  }
+  function draw(t){
+    const {W,H,d}=fitCanvas(cv);const v=+z.value/1000,fov=Math.pow(10,L0+(L1-L0)*v),D=Math.min(W,H)*.92;
+    ctx.clearRect(0,0,W,H);
+    const vis=[];
+    for(const o of SCALEOBJ){const s=o.s/fov*D;if(s>2*d&&s<D*4){vis.push([o,s]);}}
+    vis.forEach(([o,s],i)=>{ctx.save();ctx.globalAlpha=clamp(Math.min(s/(6*d),1)*clamp((D*4-s)/(D*2),0,1),0,1);shape(o.sh,W/2,H/2,s,o.c,t);ctx.restore();});
+    ctx.font=`600 ${13*d}px Inter,sans-serif`;ctx.textAlign="left";
+    let ly=H*.18;vis.filter(([o,s])=>s>18*d&&s<D*1.05).slice(-3).forEach(([o,s],i)=>{const a=-Math.PI/4+i*.5,ex=W/2+Math.cos(a)*s/2,ey=H/2+Math.sin(a)*s/2*(o.sh==="param"?.33:o.sh==="tardi"?.4:o.sh==="rod"?.25:1),lx=W*.62,yy=H*.2+i*26*d;ctx.strokeStyle="rgba(233,246,245,.6)";ctx.lineWidth=d;ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(lx-6*d,yy-4*d);ctx.stroke();ctx.lineWidth=4*d;ctx.strokeStyle="rgba(5,13,20,.85)";ctx.strokeText(o.n,lx,yy);ctx.fillStyle="#e9f6f5";ctx.fillText(o.n,lx,yy);});
+    $("#fov").textContent=fmtLen(fov);
+    const inv=SCALEOBJ.filter(o=>{const s=o.s/fov;return s>.004&&s<1.3;});
+    const key=inv.map(o=>o.n).join("|")+Math.round(v*50);
+    if(key!==draw.k){draw.k=key;$("#inview").innerHTML=inv.length?inv.map(o=>{const f=o.s/fov;return `<li class="${f>.2?"hit":""}"><span>${o.n}</span><span>${fmtLen(o.s)} · ${f>=1?"wider than view":Math.round(f*100)+"% of view"}</span></li>`;}).join(""):`<li><span>Empty water</span><span>keep zooming</span></li>`;}
+  }
+  z.addEventListener("input",()=>draw(performance.now()/1000));
+  visibleLoop(cv,draw)();
+  $("#jump").innerHTML=SCALEOBJ.filter(o=>o.go).map((o,i)=>`<button type="button" data-i="${SCALEOBJ.indexOf(o)}">${o.n.replace(" (thickness)","").replace(" (width)","")} →</button>`).join("");
+  $$("#jump button").forEach(b=>b.addEventListener("click",()=>{const o=SCALEOBJ[+b.dataset.i];if(o.go[0]==="org"){pickOrg(o.go[1]);$("#microscope").scrollIntoView({behavior:reduced?"auto":"smooth"});}else{pickMol(o.go[1]);$("#molecules").scrollIntoView({behavior:reduced?"auto":"smooth"});}}));
+}
+
+/* ================= ORGANISMS ================= */
+const ORGS={
+ paramecium:{name:"Paramecium",lat:"Paramecium caudatum · ciliate protist",col:"#6ff3e6",size:"About 200–300 µm long",unit:"µm",radius:130,role:"bio",
+  kv:[["Group","Eukaryote · ciliate"],["Moves by","Thousands of beating cilia"],["Eats","Bacteria swept into its oral groove"],["Lives in","Ponds and slow streams"]],
+  fact:"Two star-shaped <b>contractile vacuoles</b> pump out the water that constantly leaks in, every few seconds, so the cell does not burst.",
+  build(){seed=3;const surf=ellipsoid(900,110,34,30,(p,n)=>{const taper=1-.22*Math.max(0,p[0]/110);p=[p[0],p[1]*taper,p[2]*taper+(p[0]>0?6*(p[0]/110)**2:0)];return {p,n};});
+   const st=[];surf.forEach((s,i)=>{const groove=s.p[2]>12&&Math.abs(s.p[1])<10&&s.p[0]>-30&&s.p[0]<50;st.push({t:"d",p:s.p,n:s.n,r:1.3,c:groove?[120,200,255]:[111,243,230],k:"mem"});});
+   st.push({t:"s",p:[5,0,0],r:16,c:[90,130,255],k:"nuc",al:.55});st.push({t:"s",p:[16,6,2],r:5,c:[120,160,255],k:"nuc",al:.6});
+   for(let i=0;i<9;i++)st.push({t:"s",p:[rnd()*120-60,rnd()*30-15,rnd()*24-12],r:4+rnd()*4,c:[255,170,120],k:"etc",al:.45});
+   const cil=surf.filter((s,i)=>i%2===0);
+   return t=>{const out=st.slice();for(const v of [[-70,0,-4],[75,0,-4]]){const ph=(Math.sin(t*2)+1)/2;out.push({t:"s",p:v,r:6+ph*4,c:[200,240,255],k:"etc",al:.5});for(let k=0;k<8;k++){const a=k/8*TAU;out.push({t:"l",a:v,b:add(v,[Math.cos(a)*16,Math.sin(a)*12,0]),c:[200,240,255],w:1,al:.4});}}
+    for(const s of cil){const ph=Math.sin(t*9-s.p[0]*.12);const tip=add(add(s.p,mul(s.n,7)),[ph*3,0,0]);out.push({t:"l",a:s.p,b:tip,c:[200,255,250],w:.7,al:.55,k:"mem"});}
+    return out;};}},
+ diatom:{name:"Diatom",lat:"Coscinodiscus-type centric diatom",col:"#e9f6f5",size:"Often 20–200 µm across; this one 60 µm",unit:"µm",radius:34,role:"chem",
+  kv:[["Group","Eukaryote · single-celled alga"],["Shell","Glass: hydrated silica, SiO₂·nH₂O"],["Energy","Photosynthesis with golden-brown chloroplasts"],["Lives in","Oceans, lakes, damp soil"]],
+  fact:"Diatoms build their glass shells, called <b>frustules</b>, from silicic acid dissolved in water, and are estimated to make about <b>a fifth of the oxygen</b> produced on Earth each year.",
+  build(){const st=[];for(let ring=0;ring<16;ring++){const r=1.5+ring*1.85,n=Math.max(6,Math.round(TAU*r/2));for(let i=0;i<n;i++){const a=i/n*TAU+(ring%2)*Math.PI/n,dome=2.5*(1-(r/30)**2);for(const s of [1,-1]){const y=s*(5+dome);st.push({t:"d",p:[Math.cos(a)*r,y,Math.sin(a)*r],n:norm([Math.cos(a)*r*.05,s,Math.sin(a)*r*.05]),r:.55,c:[225,240,255],k:"sil"});}}}
+   for(let i=0;i<90;i++){const a=i/90*TAU;for(const y of [-4.5,-1.5,1.5,4.5])st.push({t:"d",p:[Math.cos(a)*30,y,Math.sin(a)*30],n:[Math.cos(a),0,Math.sin(a)],r:.5,c:[200,220,240],k:"sil"});}
+   for(let i=0;i<24;i++){const a=rnd()*TAU,r=6+rnd()*20;st.push({t:"s",p:[Math.cos(a)*r,rnd()*4-2,Math.sin(a)*r],r:2.2,c:[200,150,60],k:"chl",al:.8});}
+   st.push({t:"s",p:[0,0,0],r:4,c:[100,140,255],k:"nuc",al:.6});
+   return ()=>st;}},
+ ecoli:{name:"E. coli",lat:"Escherichia coli · rod-shaped bacterium",col:"#ff5fa2",size:"About 2 µm long, 0.5 µm wide",unit:"µm",radius:1.7,role:"bio",
+  kv:[["Group","Bacterium · Gram-negative (stains pink)"],["Moves by","Flagella that spin like propellers"],["Eats","Sugars and other dissolved nutrients"],["Divides","About every 20 minutes when food is plentiful"]],
+  fact:"Each flagellum is turned by a <b>rotary motor</b> in the cell wall, spinning around <b>100 times per second</b>. A bundle of them pushes the cell forward.",
+  build(){seed=5;const st=[],N=700;for(let i=0;i<N;i++){const u=norm([rnd()*2-1,rnd()*2-1,rnd()*2-1]);let p,n;const x=(rnd()*2-1)*.75;if(rnd()<.7){const a=rnd()*TAU;p=[x,Math.cos(a)*.25,Math.sin(a)*.25];n=[0,Math.cos(a),Math.sin(a)];}else{const s=u[0]>0?1:-1;p=[s*.75+Math.abs(u[0])*.25*s,u[1]*.25,u[2]*.25];n=u;p=[s*.75+u[0]*s*.25*(s*u[0]>0?1:-1),u[1]*.25,u[2]*.25];n=norm([u[0]*(s*u[0]>0?1:-1),u[1],u[2]]);}st.push({t:"d",p,n,r:.024,c:[255,110,170],k:"mem"});}
+   for(let i=0;i<40;i++){const a=rnd()*TAU,x=(rnd()*2-1)*.9;const b=[x,Math.cos(a)*.25,Math.sin(a)*.25];st.push({t:"l",a:b,b:add(b,[0,Math.cos(a)*.2,Math.sin(a)*.2]),c:[255,180,210],w:.6,al:.5,k:"mem"});}
+   for(let i=0;i<10;i++)st.push({t:"s",p:[rnd()*1-.5,rnd()*.2-.1,rnd()*.2-.1],r:.06,c:[110,150,255],k:"nuc",al:.5});
+   const fl=[0,1,2,3].map(i=>{const a=i/4*TAU+.4;return {base:[-.3-i*.15,Math.cos(a)*.25,Math.sin(a)*.25],dir:norm([-1,Math.cos(a)*.35,Math.sin(a)*.35]),ph:i};});
+   return t=>{const out=st.slice();for(const f of fl){const perp=norm(cross(f.dir,[0,0,1])),perp2=cross(f.dir,perp);let prev=f.base;for(let s=1;s<=30;s++){const L=s*.06,ang=t*14+L*5+f.ph;const p=add(add(f.base,mul(f.dir,L)),add(mul(perp,Math.cos(ang)*.12*Math.min(1,L)),mul(perp2,Math.sin(ang)*.12*Math.min(1,L))));out.push({t:"l",a:prev,b:p,c:[255,200,225],w:1.1,al:.8,k:"fla"});prev=p;}}return out;};}},
+ volvox:{name:"Volvox",lat:"Volvox · colonial green alga",col:"#9be35a",size:"Colonies up to about 0.5 mm",unit:"µm",radius:290,role:"bio",
+  kv:[["Group","Eukaryote · green alga"],["Made of","Hundreds to tens of thousands of cells"],["Moves by","Two flagella per cell, beating together"],["Energy","Photosynthesis"]],
+  fact:"The hollow sphere <b>rolls</b> through the water. New <b>daughter colonies</b> grow inside it and are released when the parent splits open.",
+  build(){const st=[];ellipsoid(1100,250,250,250).forEach(s=>st.push({t:"d",p:s.p,n:s.n,r:2.6,c:[155,227,90],k:"chl"}));
+   ellipsoid(300,252,252,252).forEach(s=>st.push({t:"d",p:s.p,n:s.n,r:1.2,c:[200,255,170],al:.35,k:"mem"}));
+   seed=9;const kids=[[90,40,20],[-70,-60,40],[10,100,-80],[-40,10,-110],[110,-90,-30],[-120,80,60]];kids.forEach(k=>ellipsoid(120,48,48,48).forEach(s=>st.push({t:"d",p:add(k,s.p),n:s.n,r:2.2,c:[90,200,70],k:"chl",al:.85})));
+   return ()=>st;}},
+ tardigrade:{name:"Tardigrade",lat:"Phylum Tardigrada · water bear",col:"#f0d6c4",size:"Usually 0.3–0.5 mm",unit:"µm",radius:290,role:"bio",
+  kv:[["Group","Animal · eight-legged micro-animal"],["Moves by","Four pairs of stubby clawed legs"],["Eats","Plant cells, algae, sometimes smaller animals"],["Lives in","Water films on moss, ponds, sediments"]],
+  fact:"When it dries out, a tardigrade curls into a <b>tun</b>, switches off its metabolism almost completely, and can revive years later when water returns.",
+  build(){const st=[];const segs=[[-170,0,62,48],[-60,4,78,60],[55,4,80,62],[160,0,60,48]];segs.forEach(([x,y,ry,rz],i)=>ellipsoid(260,72,ry,rz).forEach(s=>st.push({t:"d",p:[s.p[0]+x,s.p[1]+y,s.p[2]],n:s.n,r:3,c:[240,214,196],k:"mem",al:.8})));
+   ellipsoid(120,40,34,32).forEach(s=>st.push({t:"d",p:[s.p[0]+235,s.p[1]+8,s.p[2]],n:s.n,r:3,c:[240,214,196],k:"mem",al:.8}));
+   for(const z of [-18,18])st.push({t:"s",p:[245,30,z],r:5,c:[40,30,30],k:"etc"});
+   st.push({t:"l",a:[270,0,0],b:[180,0,0],c:[220,200,180],w:2,al:.6});
+   for(let i=0;i<14;i++)st.push({t:"s",p:[rnd()*300-160,rnd()*40-20,rnd()*40-20],r:8,c:[155,227,90],k:"chl",al:.35});
+   return t=>{const out=st.slice();[-170,-60,55,160].forEach((x,i)=>{for(const z of [-45,45]){const sw=Math.sin(t*3+i*1.3+(z>0?Math.PI:0))*14,top=[x,-30,z*.8],foot=[x+sw,-95,z*1.15];
+    for(let s=0;s<=8;s++){const p=add(top,mul(add(foot,mul(top,-1)),s/8));out.push({t:"d",p,n:norm([0,-.3,z>0?1:-1]),r:7-s*.25,c:[240,214,196],al:.75,k:"mem"});}
+    for(let c=0;c<4;c++)out.push({t:"l",a:foot,b:add(foot,[(c-1.5)*7,-14,z>0?6:-6]),c:[255,240,230],w:1.2,al:.9});}});return out;};}},
+ phage:{name:"Bacteriophage T4",lat:"Tequatrovirus · a virus that infects bacteria",col:"#ff5fa2",size:"About 200 nm tall",unit:"nm",radius:130,role:"chem",
+  kv:[["Group","Virus · not a cell"],["Made of","Protein shell around DNA"],["Infects","E. coli and related bacteria"],["Copies","Hijacks the cell, then bursts it open"]],
+  fact:"Its <b>tail fibres</b> touch the bacterium first, then the tail sheath <b>contracts</b> and drives a tube through the cell wall, injecting the virus's DNA like a syringe.",
+  build(){const st=[];const phi=(1+Math.sqrt(5))/2;const vs=[];[[-1,phi,0],[1,phi,0],[-1,-phi,0],[1,-phi,0],[0,-1,phi],[0,1,phi],[0,-1,-phi],[0,1,-phi],[phi,0,-1],[phi,0,1],[-phi,0,-1],[-phi,0,1]].forEach(v=>{const n=norm(v);vs.push([n[0]*43,n[1]*57+75,n[2]*43]);});
+   for(let i=0;i<12;i++)for(let j=i+1;j<12;j++){const d=Math.hypot(vs[i][0]-vs[j][0],(vs[i][1]-vs[j][1])/1.33,vs[i][2]-vs[j][2]);if(d<48)st.push({t:"l",a:vs[i],b:vs[j],c:[255,120,180],w:1.6,al:.9,k:"mem"});}
+   vs.forEach(v=>st.push({t:"s",p:v,r:4,c:[255,140,190],k:"mem"}));
+   ellipsoid(220,40,54,40).forEach(s=>st.push({t:"d",p:[s.p[0],s.p[1]+75,s.p[2]],n:s.n,r:1.4,c:[255,120,180],al:.35,k:"mem"}));
+   for(let i=0;i<14;i++)st.push({t:"s",p:[rnd()*40-20,60+rnd()*40,rnd()*40-20],r:3,c:[110,150,255],k:"nuc",al:.5});
+   for(let y=16;y>=-80;y-=4){for(let k=0;k<12;k++){const a=k/12*TAU+y*.08;st.push({t:"d",p:[Math.cos(a)*10,y,Math.sin(a)*10],n:[Math.cos(a),0,Math.sin(a)],r:1.6,c:[240,170,210],k:"mem"});}}
+   for(let k=0;k<6;k++){const a=k/6*TAU;st.push({t:"l",a:[Math.cos(a)*22,-84,Math.sin(a)*22],b:[Math.cos(a+TAU/6)*22,-84,Math.sin(a+TAU/6)*22],c:[255,200,220],w:2,k:"mem"});}
+   return t=>{const out=st.slice();for(let k=0;k<6;k++){const a=k/6*TAU+.3,sw=Math.sin(t*1.5+k)*6;const b0=[Math.cos(a)*22,-84,Math.sin(a)*22],knee=[Math.cos(a)*80,-60+sw,Math.sin(a)*80],foot=[Math.cos(a)*95,-140+sw,Math.sin(a)*95];out.push({t:"l",a:b0,b:knee,c:[255,210,230],w:1.4,k:"fla"});out.push({t:"l",a:knee,b:foot,c:[255,210,230],w:1.4,k:"fla"});}return out;};}},
+ anabaena:{name:"Anabaena",lat:"Anabaena · filamentous cyanobacterium",col:"#9be35a",size:"Cells about 5 µm; filaments much longer",unit:"µm",radius:46,role:"bio",
+  kv:[["Group","Bacterium · cyanobacterium"],["Energy","Photosynthesis, releasing oxygen"],["Special cells","Heterocysts that fix nitrogen gas"],["Lives in","Lakes, ponds, rice fields"]],
+  fact:"Nitrogen fixation is ruined by oxygen, so Anabaena hides it in thick-walled <b>heterocysts</b>, keeping its oxygen-making photosynthesis in the other cells.",
+  build(){const cells=[];for(let i=0;i<15;i++){const het=i===6||i===13;cells.push({x:-42+i*6,het});}
+   return t=>{const out=[];cells.forEach((c,i)=>{const y=Math.sin(t*.8+i*.4)*4,z=Math.cos(t*.6+i*.3)*3,r=c.het?3.3:2.8;
+     ellipsoid(c.het?90:70,r,r,r).forEach(s=>out.push({t:"d",p:[s.p[0]+c.x,s.p[1]+y,s.p[2]+z],n:s.n,r:.32,c:c.het?[235,240,170]:[120,210,80],k:c.het?"mem":"chl",al:.9}));
+     if(c.het){out.push({t:"s",p:[c.x-2.6,y,z],r:.8,c:[255,255,210],k:"etc"});out.push({t:"s",p:[c.x+2.6,y,z],r:.8,c:[255,255,210],k:"etc"});}});return out;};}}};
+const ORGORDER=["paramecium","diatom","ecoli","volvox","tardigrade","phage","anabaena"];
+let orgKey="paramecium",orgFn=null,illum="dark";
+const MV=makeView($("#micro"),$("#eye"));
+function pickOrg(k){orgKey=k;const o=ORGS[k];orgFn=o.build();MV.radius=o.radius;MV.zoom=1;
+  $$("#orglist .chip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.k===k)));
+  $("#orginfo").innerHTML=`<span class="role ${o.role}">${o.role==="bio"?"Cellular biology":"Chemistry & materials"}</span><h3 style="margin-top:12px">${o.name}</h3><p class="lat">${o.lat}</p><div class="kv"><b>Size</b><span>${o.size}</span>${o.kv.map(([a,b])=>`<b>${a}</b><span>${b}</span>`).join("")}</div><div class="fact">${o.fact}</div>`;
+  drawMicro.kick&&drawMicro.kick();}
+$("#orglist").innerHTML=ORGORDER.map(k=>`<button class="chip" type="button" data-k="${k}" aria-pressed="false"><i style="background:${ORGS[k].col}"></i>${ORGS[k].name}</button>`).join("");
+$$("#orglist .chip").forEach(b=>b.addEventListener("click",()=>pickOrg(b.dataset.k)));
+$$("#illum button").forEach(b=>b.addEventListener("click",()=>{illum=b.dataset.m;$$("#illum button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));drawMicro(performance.now()/1000);}));
+$("#focus").addEventListener("input",e=>{$("#micro").style.filter=`blur(${((100-e.target.value)/14).toFixed(1)}px)`;});
+function drawMicro(t){if(MV.auto&&!reduced)MV.ay+=.004;const r=render(MV,orgFn(t),{mode:illum});const b=niceBar(r.pxPerUnit,ORGS[orgKey].unit,r.d);$("#sbi").style.width=b.px+"px";$("#sbt").textContent=b.label;}
+drawMicro.kick=visibleLoop($("#eye"),drawMicro);
+pickOrg("paramecium");
+
+/* ================= ECOSYSTEM ================= */
+{
+  const cv=$("#tank"),ctx=cv.getContext("2d");
+  const S={light:true,temp:20,nut:.6,ents:[],hist:[]};
+  const TYPES={alga:{n:"Algae",c:"#9be35a",cap:120},bact:{n:"Bacteria",c:"#ff8fbe",cap:420},cil:{n:"Ciliates",c:"#6ff3e6",cap:26},vir:{n:"Viruses",c:"#ff5fa2",cap:700}};
+  function spawn(t,x,y){S.ents.push({t,x:x??Math.random(),y:y??Math.random(),vx:(Math.random()-.5)*.002,vy:(Math.random()-.5)*.002,e:.4+Math.random()*.4,inf:0,a:Math.random()*TAU});}
+  function reset(){S.ents=[];S.nut=.6;S.hist=[];for(let i=0;i<40;i++)spawn("alga");for(let i=0;i<120;i++)spawn("bact");for(let i=0;i<6;i++)spawn("cil");for(let i=0;i<60;i++)spawn("vir");}
+  reset();
+  const count=t=>S.ents.reduce((n,e)=>n+(e.t===t),0);
+  $("#light").addEventListener("click",e=>{S.light=!S.light;e.currentTarget.textContent="Light: "+(S.light?"on":"off");e.currentTarget.setAttribute("aria-pressed",String(S.light));e.currentTarget.className=S.light?"btn":"btn ghost";});
+  $("#feed").addEventListener("click",()=>{S.nut=Math.min(1,S.nut+.4);});
+  $("#phage").addEventListener("click",()=>{for(let i=0;i<120;i++)spawn("vir");});
+  $("#ecoreset").addEventListener("click",reset);
+  $("#temp").addEventListener("input",e=>{S.temp=+e.target.value;$("#tval").textContent=S.temp+" °C";});
+  $("#pops").innerHTML=Object.entries(TYPES).map(([k,v])=>`<div class="pop"><span>${v.n}</span><div class="bar"><i id="pb-${k}" style="background:${v.c}"></i></div><span class="n" id="pn-${k}">0</span></div>`).join("");
+  function step(){
+    const f=clamp(Math.pow(2,(S.temp-20)/10),.25,2.2),hot=S.temp>35?(S.temp-35)*.004:0;
+    const n={alga:count("alga"),bact:count("bact"),cil:count("cil"),vir:count("vir")};
+    const bact=S.ents.filter(e=>e.t==="bact");
+    const born=[];
+    for(const e of S.ents){
+      e.x+=e.vx;e.y+=e.vy;if(e.x<0||e.x>1)e.vx*=-1;if(e.y<0||e.y>1)e.vy*=-1;e.x=clamp(e.x,0,1);e.y=clamp(e.y,0,1);
+      e.vx+=(Math.random()-.5)*.0006;e.vy+=(Math.random()-.5)*.0006;e.vx*=.98;e.vy*=.98;
+      if(e.t==="alga"){e.e+=S.light?.006*f*(1-n.alga/TYPES.alga.cap):-.004;if(S.light)S.nut=Math.min(1,S.nut+.00012);if(e.e>1&&n.alga<TYPES.alga.cap){e.e=.5;born.push(["alga",e.x,e.y]);}if(e.e<=0||Math.random()<hot)e.dead=1;}
+      else if(e.t==="bact"){if(e.inf){e.inf--;if(e.inf<=0){e.dead=1;S.nut=Math.min(1,S.nut+.004);for(let i=0;i<8;i++)born.push(["vir",e.x,e.y]);}continue;}
+        const take=Math.min(S.nut,.0009*f);S.nut-=take*.35;e.e+=take*14-.0025;if(e.e>1&&n.bact<TYPES.bact.cap){e.e=.5;born.push(["bact",e.x,e.y]);}if(e.e<=0)e.dead=1;}
+      else if(e.t==="cil"){let best=null,bd=.08;for(const b of bact){if(b.dead)continue;const d=Math.hypot(b.x-e.x,b.y-e.y);if(d<bd){bd=d;best=b;}}
+        if(best){e.vx+=(best.x-e.x)*.0016;e.vy+=(best.y-e.y)*.0016;if(bd<.012){best.dead=1;e.e+=.22;}}e.e-=.0016*f;e.a=Math.atan2(e.vy,e.vx);
+        if(e.e>2&&n.cil<TYPES.cil.cap){e.e=1;born.push(["cil",e.x,e.y]);}if(e.e<=0||Math.random()<hot*2)e.dead=1;}
+      else if(e.t==="vir"){e.vx*=.9;e.vy*=.9;if(Math.random()<.004)e.dead=1;else for(const b of bact){if(!b.inf&&!b.dead&&Math.abs(b.x-e.x)<.008&&Math.abs(b.y-e.y)<.008){b.inf=60;e.dead=1;break;}}}
+    }
+    S.ents=S.ents.filter(e=>!e.dead);for(const [t,x,y] of born)if(count(t)<TYPES[t].cap)spawn(t,x+(Math.random()-.5)*.02,y+(Math.random()-.5)*.02);
+    if(S.ents.filter(e=>e.t==="bact").length<3&&Math.random()<.02)spawn("bact");
+  }
+  let frameN=0;
+  function draw(t){
+    if(!reduced)step();frameN++;
+    const {W,H,d}=fitCanvas(cv);ctx.clearRect(0,0,W,H);
+    const lg=ctx.createLinearGradient(0,0,0,H);lg.addColorStop(0,S.light?"rgba(255,250,200,.10)":"rgba(0,0,0,.3)");lg.addColorStop(1,"rgba(0,0,0,0)");ctx.fillStyle=lg;ctx.fillRect(0,0,W,H);
+    ctx.fillStyle=`rgba(111,243,230,${S.nut*.12})`;ctx.fillRect(0,0,W,H);
+    ctx.globalCompositeOperation="lighter";
+    for(const e of S.ents){const x=e.x*W,y=e.y*H;
+      if(e.t==="alga"){ctx.fillStyle="rgba(155,227,90,.85)";ctx.beginPath();ctx.arc(x,y,4.5*d,0,TAU);ctx.fill();ctx.fillStyle="rgba(210,255,170,.9)";ctx.fillRect(x-1*d,y-1*d,2*d,2*d);}
+      else if(e.t==="bact"){ctx.strokeStyle=e.inf?"rgba(255,95,162,.95)":"rgba(255,160,200,.8)";ctx.lineWidth=2.4*d;ctx.lineCap="round";const a=e.a+t;ctx.beginPath();ctx.moveTo(x-Math.cos(a)*3*d,y-Math.sin(a)*3*d);ctx.lineTo(x+Math.cos(a)*3*d,y+Math.sin(a)*3*d);ctx.stroke();}
+      else if(e.t==="cil"){ctx.save();ctx.translate(x,y);ctx.rotate(e.a);ctx.fillStyle="rgba(111,243,230,.28)";ctx.beginPath();ctx.ellipse(0,0,13*d,5.5*d,0,0,TAU);ctx.fill();ctx.strokeStyle="rgba(111,243,230,.8)";ctx.lineWidth=.8*d;for(let i=-6;i<=6;i++){const xx=i*2*d,yy=Math.sqrt(Math.max(0,1-(xx/(13*d))**2))*5.5*d;for(const s of [1,-1]){ctx.beginPath();ctx.moveTo(xx,s*yy);ctx.lineTo(xx+Math.sin(t*12+i)*1.5*d,s*(yy+2.5*d));ctx.stroke();}}ctx.restore();}
+      else{ctx.fillStyle="rgba(255,95,162,.9)";ctx.fillRect(x-.8*d,y-.8*d,1.6*d,1.6*d);}
+    }
+    ctx.globalCompositeOperation="source-over";
+    if(frameN%6===0){const c={alga:count("alga"),bact:count("bact"),cil:count("cil"),vir:count("vir")};S.hist.push(c);if(S.hist.length>220)S.hist.shift();
+      for(const k in TYPES){$("#pb-"+k).style.width=Math.min(100,c[k]/TYPES[k].cap*100)+"%";$("#pn-"+k).textContent=c[k];}
+      spark();msg(c);}
+  }
+  function spark(){const s=$("#spark"),{W,H,d}=fitCanvas(s),g=s.getContext("2d");g.clearRect(0,0,W,H);const h=S.hist;if(h.length<2)return;
+    for(const k in TYPES){const mx=Math.max(1,...h.map(r=>r[k]));g.strokeStyle=TYPES[k].c;g.lineWidth=2*d;g.beginPath();h.forEach((r,i)=>{const x=i/(220-1)*W,y=H-8*d-(r[k]/mx)*(H-16*d);i?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();}
+    g.fillStyle="#9fb8bf";g.font=`${11*d}px Inter`;g.fillText("each line scaled to its own peak",8*d,14*d);}
+  function msg(c){let m;
+    if(!S.light&&c.alga<15)m="In the dark, algae cannot photosynthesise and die back; with less dissolved food leaking from them, bacteria start to decline too.";
+    else if(c.vir>350)m="A viral bloom: viruses burst many bacteria, which releases nutrients back into the water. This recycling is called the viral shunt.";
+    else if(S.temp>35)m="Too warm for this community: ciliates and algae are stressed, while bacteria grow fast while food lasts.";
+    else if(S.temp<8)m="Cold water slows every process, so all populations change slowly.";
+    else if(c.cil>15)m="Plenty of ciliates: grazing keeps the bacteria in check, until the ciliates run short of food.";
+    else if(S.nut>.8)m="Fresh nutrients: bacteria multiply first, then the ciliates that eat them follow.";
+    else m="A balanced drop: algae make food from light, bacteria recycle it, ciliates graze and viruses prune.";
+    $("#ecomsg").textContent=m;}
+  draw.always=true;visibleLoop(cv,draw)();
+}
+
+/* ================= MOLECULES ================= */
+const EL={O:{c:[255,80,80],r:.62},H:{c:[240,245,250],r:.33},C:{c:[120,130,140],r:.6},Si:{c:[220,200,160],r:.75},P:{c:[255,150,40],r:.72},N:{c:[90,120,255],r:.58}};
+const atom=(e,p,extra={})=>({t:"s",p,r:EL[e].r,c:EL[e].c,k:e==="O"?"chl":e==="H"?"mem":"nuc",...extra});
+const bond=(a,b,w=3)=>({t:"l",a,b,c:[190,200,210],w,al:.9,k:"etc"});
+const HX=.96*Math.sin(52.25*Math.PI/180),HY=.96*Math.cos(52.25*Math.PI/180);
+let waterT=25;
+const MOLS={
+ water:{name:"Water",f:"H₂O",radius:2.2,role:"chem",kv:[["O–H bond","0.96 Å (0.096 nm)"],["H–O–H angle","104.5°"],["Shape","Bent, with two lone pairs on oxygen"],["Polarity","Oxygen slightly negative, hydrogens slightly positive"]],
+  fact:"That bend makes water <b>polar</b>. Polar molecules pull on each other, which is why a drop holds a round shape: <b>surface tension</b>.",
+  build(){const O=[0,0,0],H1=[HX,-HY,0],H2=[-HX,-HY,0];return ()=>[atom("O",O),atom("H",H1),atom("H",H2),bond(O,H1),bond(O,H2),{t:"x",p:[0,-1.55,0],s:"H–O–H 104.5° · O–H 0.96 Å"},{t:"x",p:[0,.95,0],s:"δ−"},{t:"x",p:[0,-1.25,0],s:"δ+  δ+"}];}},
+ hbond:{name:"Hydrogen bond",f:"H₂O ··· H₂O",radius:3.2,role:"chem",kv:[["O···O distance","About 2.9 Å in this dimer"],["H···O distance","About 1.9–2.0 Å"],["Strength","About a twentieth of a covalent O–H bond"],["Lifetime in liquid water","Picoseconds"]],
+  fact:"A <b>hydrogen bond</b> forms when a slightly positive hydrogen of one water points at the lone pair of another. Weak alone, but billions together give water its high boiling point.",
+  build(){const O1=[-1.45,0,0],Hd=[-1.45+.96,0,0],H1b=[-1.45-.24,.93,0],O2=[1.45,0,0],b=norm([.57,-.82,0]);const H2a=add(O2,add(mul(b,HY),[0,0,HX])),H2b=add(O2,add(mul(b,HY),[0,0,-HX]));
+   return ()=>[atom("O",O1),atom("H",Hd),atom("H",H1b),bond(O1,Hd),bond(O1,H1b),atom("O",O2),atom("H",H2a),atom("H",H2b),bond(O2,H2a),bond(O2,H2b),{t:"l",a:Hd,b:O2,c:[111,243,230],w:2.5,al:1,dash:1,k:"mem"},{t:"x",p:[0,1.3,0],s:"hydrogen bond ~1.95 Å"}];}},
+ network:{name:"Liquid water",f:"(H₂O)ₙ",radius:6.5,role:"chem",ctl:"temp",kv:[["In liquid water","Each molecule has about 3–4 hydrogen bonds"],["In ice","Exactly 4, in a fixed open lattice"],["Bonds counted here","O···O closer than 3.2 Å"],["Model","Toy model on a lattice"]],
+  fact:"Hydrogen bonds in water constantly <b>break and re-form</b>. Heat makes molecules move faster, so fewer bonds survive at any moment.",
+  build(){seed=21;const ms=[];const sp=2.85;for(let i=0;i<3;i++)for(let j=0;j<3;j++)for(let k=0;k<3;k++){const ax=norm([rnd()-.5,rnd()-.5,rnd()-.5]);ms.push({o:[(i-1)*sp,(j-1)*sp,(k-1)*sp],ph:[rnd()*TAU,rnd()*TAU,rnd()*TAU],w:[.7+rnd(),.7+rnd(),.7+rnd()],ax,ang:rnd()*TAU});}
+   return t=>{const amp=.12+waterT/100*.95,out=[];const P=ms.map(m=>[m.o[0]+amp*Math.sin(t*m.w[0]*3+m.ph[0]),m.o[1]+amp*Math.sin(t*m.w[1]*3+m.ph[1]),m.o[2]+amp*Math.sin(t*m.w[2]*3+m.ph[2])]);
+    let nb=0;for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const d=Math.hypot(P[i][0]-P[j][0],P[i][1]-P[j][1],P[i][2]-P[j][2]);if(d<3.2){nb++;out.push({t:"l",a:P[i],b:P[j],c:[111,243,230],w:1.5,al:.75,dash:1,k:"mem"});}}
+    ms.forEach((m,i)=>{const O=P[i],a=m.ang+t*(.5+waterT/60);const u=norm(cross(m.ax,[0,1,0])),v=cross(m.ax,u);const bis=add(mul(u,Math.cos(a)),mul(v,Math.sin(a)));const per=norm(cross(bis,m.ax));
+     const H1=add(O,add(mul(bis,HY),mul(per,HX))),H2=add(O,add(mul(bis,HY),mul(per,-HX)));out.push(atom("O",O,{r:.5}),atom("H",H1,{r:.28}),atom("H",H2,{r:.28}),bond(O,H1,2),bond(O,H2,2));});
+    const per=(2*nb/ms.length);const el=$("#hbcount");if(el&&(t*4|0)!==drawMol.lastHb){drawMol.lastHb=t*4|0;el.textContent=`${nb} hydrogen bonds · ${per.toFixed(1)} per molecule`;}
+    return out;};}},
+ co2:{name:"Carbon dioxide",f:"CO₂",radius:2,role:"chem",kv:[["C=O bond","1.16 Å"],["O=C=O angle","180°, a straight line"],["Polarity","Non-polar overall"],["In the drop","Dissolves, partly forming carbonic acid"]],
+  fact:"Algae and cyanobacteria in the drop pull dissolved CO₂ into <b>photosynthesis</b>, and every breathing cell puts it back.",
+  build(){const C=[0,0,0],O1=[1.16,0,0],O2=[-1.16,0,0];return ()=>[atom("C",C),atom("O",O1),atom("O",O2),{t:"l",a:C,b:O1,c:[190,200,210],w:3},{t:"l",a:[0,.12,0],b:[1.16,.12,0],c:[190,200,210],w:2},{t:"l",a:C,b:O2,c:[190,200,210],w:3},{t:"l",a:[0,.12,0],b:[-1.16,.12,0],c:[190,200,210],w:2},{t:"x",p:[.58,-.4,0],s:"1.16 Å"},{t:"x",p:[0,.7,0],s:"180°"}];}},
+ silica:{name:"Silica",f:"SiO₂ (SiO₄ tetrahedra)",radius:5.2,role:"chem",kv:[["Si–O bond","About 1.61 Å"],["O–Si–O angle","109.5° (tetrahedral)"],["Si–O–Si angle","About 144° (shown)"],["Found in","Diatom shells, sand, glass"]],
+  fact:"Diatoms polymerise <b>silicic acid</b> into a glass shell full of precisely patterned pores, at room temperature in water: something glass factories need furnaces for.",
+  build(){const T=[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]].map(norm),Si0=[0,0,0],out=[atom("Si",Si0)];
+   T.forEach(dv=>{const O=mul(dv,1.61);out.push(atom("O",O),bond(Si0,O));const ax=norm(cross(dv,Math.abs(dv[1])<.9?[0,1,0]:[1,0,0]));const d2=rotAxis(dv,ax,36*Math.PI/180);const Si=add(O,mul(d2,1.61));out.push(atom("Si",Si),bond(O,Si));
+    const u=mul(d2,-1),v=norm(cross(u,Math.abs(u[0])<.9?[1,0,0]:[0,1,0])),w=cross(u,v),c=Math.cos(109.47*Math.PI/180),s=Math.sin(109.47*Math.PI/180);
+    for(let k=0;k<3;k++){const ph=k*TAU/3;const dd=add(mul(u,c),mul(add(mul(v,Math.cos(ph)),mul(w,Math.sin(ph))),s));const O2=add(Si,mul(dd,1.61));out.push(atom("O",O2),bond(Si,O2));}});
+   out.push({t:"x",p:[0,-.55,0],s:"Si"});return ()=>out;}},
+ dna:{name:"DNA double helix",f:"B-form DNA",radius:22,role:"bio",kv:[["Width","About 2 nm"],["One full turn","3.4 nm, about 10.5 base pairs"],["Base pairs","A–T and G–C, held by hydrogen bonds"],["In the drop","Inside every cell; free fragments too"]],
+  fact:"The two strands are held together by <b>hydrogen bonds</b> between bases: two for each A–T pair and three for each G–C pair. The same kind of bond that holds water together.",
+  build(){seed=33;const seq=Array.from({length:22},()=>"ATGC"[Math.floor(rnd()*4)]);const BC={A:[255,110,110],T:[255,210,90],G:[110,220,130],C:[110,160,255]},PAIR={A:"T",T:"A",G:"C",C:"G"};const out=[];let p1=null,p2=null;
+   seq.forEach((b,i)=>{const th=i*TAU/10.5,y=i*3.4-36,th2=th+2.3;const P1=[10*Math.cos(th),y,10*Math.sin(th)],P2=[10*Math.cos(th2),y,10*Math.sin(th2)];
+    out.push({t:"s",p:P1,r:1.6,c:[255,150,40],k:"dna"},{t:"s",p:P2,r:1.6,c:[255,150,40],k:"dna"});if(p1)out.push({t:"l",a:p1,b:P1,c:[255,190,120],w:3,k:"dna"},{t:"l",a:p2,b:P2,c:[255,190,120],w:3,k:"dna"});p1=P1;p2=P2;
+    const mid=[(P1[0]+P2[0])/2*.55,y,(P1[2]+P2[2])/2*.55],a1=mul(P1,.75),a2=mul(P2,.75);a1[1]=y;a2[1]=y;
+    out.push({t:"l",a:a1,b:mid,c:BC[b],w:4,k:"dna"},{t:"l",a:mid,b:a2,c:BC[PAIR[b]],w:4,k:"dna"},{t:"l",a:P1,b:a1,c:[200,200,200],w:1.5,k:"dna"},{t:"l",a:P2,b:a2,c:[200,200,200],w:1.5,k:"dna"});});
+   out.push({t:"x",p:[0,-41,0],s:"A–T red/yellow · G–C green/blue"});return ()=>out;}},
+ bilayer:{name:"Cell membrane",f:"Phospholipid bilayer",radius:34,role:"bio",kv:[["Thickness","About 4–5 nm"],["Each lipid","A water-loving head and two oily tails"],["Area per lipid","About 0.6–0.7 nm² (shown at 0.64)"],["Holds together by","Tails hiding from water, not bonds"]],
+  fact:"No chemical bonds join the lipids. Their oily tails simply <b>avoid water</b>, so they self-assemble into a sheet two molecules thick: every cell in the drop is wrapped in one.",
+  build(){const out=[];for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++)for(const s of [1,-1]){const x=i*8+(s<0?4:0),z=j*8,hy=s*20;out.push({t:"s",p:[x,hy,z],r:2.4,c:[255,150,40],k:"nuc"},{t:"s",p:[x,s*16.5,z],r:1.5,c:[255,110,110],k:"chl"});
+    for(const off of [-1.4,1.4]){let prev=[x+off,s*15.5,z];for(let k=1;k<=7;k++){const p=[x+off+(k%2?.6:-.6)*(off>0?1:-1),s*(15.5-k*2),z];out.push({t:"l",a:prev,b:p,c:[230,220,160],w:1.6,k:"mem"});prev=p;}}}
+   out.push({t:"x",p:[30,0,30],s:"oily core"},{t:"x",p:[30,25,30],s:"water outside"},{t:"x",p:[30,-26,30],s:"water inside"});return ()=>out;}}};
+const MOLORDER=["water","hbond","network","co2","silica","dna","bilayer"];
+let molKey="water",molFn=null;const MOV=makeView($("#molcv"),$("#moleye"));MOV.ax=-.2;
+function pickMol(k){molKey=k;const m=MOLS[k];molFn=m.build();MOV.radius=m.radius;MOV.zoom=1;
+  $$("#mollist .chip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.k===k)));
+  $("#molinfo").innerHTML=`<span class="role ${m.role}">${m.role==="bio"?"Cellular biology":"Chemistry & materials"}</span><h3 style="margin-top:12px">${m.name}</h3><p class="lat">${m.f}</p><div class="kv">${m.kv.map(([a,b])=>`<b>${a}</b><span>${b}</span>`).join("")}</div><div class="fact">${m.fact}</div>`;
+  $("#molctrl").innerHTML=m.ctl==="temp"?`<label class="f">Temperature: <span id="wtv">${waterT} °C</span><input type="range" id="wt" min="0" max="100" value="${waterT}"></label><div class="mono" id="hbcount" aria-live="polite"></div>`:`<p class="note" style="margin:0">Drag to turn · scroll or pinch to zoom. Atom colours: oxygen red, hydrogen white, carbon grey, silicon tan, phosphorus orange.</p>`;
+  if(m.ctl==="temp")$("#wt").addEventListener("input",e=>{waterT=+e.target.value;$("#wtv").textContent=waterT+" °C";});
+  drawMol.kick&&drawMol.kick();}
+$("#mollist").innerHTML=MOLORDER.map(k=>`<button class="chip" type="button" data-k="${k}" aria-pressed="false"><i style="background:${MOLS[k].role==="bio"?"#9be35a":"#ff5fa2"}"></i>${MOLS[k].name}</button>`).join("");
+$$("#mollist .chip").forEach(b=>b.addEventListener("click",()=>pickMol(b.dataset.k)));
+function drawMol(t){if(MOV.auto&&!reduced)MOV.ay+=.005;const r=render(MOV,molFn(t),{mode:"dark",additive:false,bg:"#0b0710"});const b=niceBar(r.pxPerUnit,"Å",r.d);const nm=b.label.replace(/([\d.]+) Å/,(m,v)=>+v>=10?`${+(v/10).toPrecision(2)} nm`:`${v} Å`);$("#msbi").style.width=b.px+"px";$("#msbt").textContent=nm;}
+drawMol.always=true;drawMol.kick=visibleLoop($("#moleye"),drawMol);
+pickMol("water");
+
+/* ================= HYPOTHETICAL ================= */
+{
+  const OPT={
+   body:{l:"Body shape",o:[["coccus","Sphere"],["bacillus","Rod"],["spiral","Spiral"],["star","Star"]]},
+   move:{l:"Way to move",o:[["none","Drift"],["flagella","Flagella"],["cilia","Cilia"],["gas","Gas vesicles"]]},
+   energy:{l:"Energy source",o:[["sun","Sunlight"],["chem","Chemicals"],["eat","Eat others"],["rad","Radiation"]]},
+   world:{l:"Home",o:[["pond","Pond (Earth)"],["vent","Deep hot vent"],["brine","Antarctic brine"],["acid","Acid lake"],["enceladus","Enceladus ocean"],["mars","Martian salt crust"]]}};
+  const D={body:"spiral",move:"flagella",energy:"chem",world:"enceladus"};
+  $("#opts").innerHTML=Object.entries(OPT).map(([k,v])=>`<div><div class="note" style="font-weight:600;margin-bottom:6px">${v.l}</div><div class="seg" role="group" aria-label="${v.l}">${v.o.map(([a,b])=>`<button type="button" data-k="${k}" data-v="${a}" aria-pressed="${D[k]===a}">${b}</button>`).join("")}</div></div>`).join("");
+  $$("#opts button").forEach(b=>b.addEventListener("click",()=>{D[b.dataset.k]=b.dataset.v;$$(`#opts button[data-k="${b.dataset.k}"]`).forEach(x=>x.setAttribute("aria-pressed",String(x===b)));notes();build();}));
+  const PRE={pond:"Lacus",vent:"Thermo",brine:"Psychro",acid:"Acido",enceladus:"Enceladi",mars:"Areo"},SUF={coccus:"coccus",bacillus:"bacillus",spiral:"spirillum",star:"stella"};
+  const WORLD={pond:["Real place","A sunlit freshwater pond: the reference habitat for most of the organisms in this atlas."],
+   vent:["Real place","Seafloor vents pour out water above 100 °C full of dissolved chemicals, in total darkness. The record holder, the archaeon <i>Methanopyrus kandleri</i> strain 116, has been grown at 122 °C."],
+   brine:["Real place","Pockets of salty liquid stay unfrozen inside sea ice far below 0 °C. The bacterium <i>Psychromonas ingrahamii</i> has been reported to grow at −12 °C."],
+   acid:["Real place","Acidic springs and mine drainage reach pH near 0. The archaeon <i>Picrophilus torridus</i> grows best around pH 0.7."],
+   enceladus:["Hypothetical life","Saturn's moon Enceladus sprays plumes from an ocean under its ice. The Cassini spacecraft detected salts, tiny silica grains and molecular hydrogen in them: possible food for chemosynthesis. No life has been found."],
+   mars:["Hypothetical life","Martian soil holds salts such as perchlorates that can pull water from the air into thin brines, under strong UV and radiation. No life has been found. On Earth, <i>Deinococcus radiodurans</i> survives huge radiation doses."]};
+  function notes(){
+    const issues=[],good=[];const w=D.world;
+    if(D.energy==="sun"&&(w==="vent"||w==="enceladus"))issues.push("No sunlight reaches a deep vent or the ocean under Enceladus's ice. Real vent microbes run on chemosynthesis instead, for example oxidising hydrogen or sulfur compounds.");
+    if(D.energy==="sun"&&w==="mars")issues.push("Sunlight on Mars comes with strong ultraviolet; a surface photosynthesiser would need shielding, perhaps under a thin layer of salt or rock, as some desert microbes do on Earth.");
+    if(D.energy==="sun"&&(w==="pond"||w==="brine"||w==="acid"))good.push("Photosynthesis works here: cyanobacteria and algae do exactly this, and some algae live even inside sea ice.");
+    if(D.energy==="chem")good.push(w==="pond"?"Chemosynthesis also happens in ponds, in the dark mud where oxygen runs out.":"Chemosynthesis is the most likely energy source where light cannot reach.");
+    if(D.energy==="eat")good.push("Eating others needs a food web underneath: something else must first capture energy from light or chemicals.");
+    if(D.energy==="rad")issues.push("Using radiation as energy is unproven. Fungi with dark melanin pigment near Chernobyl grow toward radiation, and scientists are still testing whether they actually harvest its energy.");
+    if(D.move==="cilia")issues.push("Real bacteria never have cilia: cilia belong to cells with a nucleus, like Paramecium. Your microbe would have to be a eukaryote, which makes it larger and more complex.");
+    if(D.move==="flagella")good.push(w==="brine"?"Flagella work, but thick, cold brine is like swimming through syrup: expect slow, short runs.":"Flagella are the commonest motors in bacteria and work in almost any liquid.");
+    if(D.move==="gas")good.push("Gas vesicles are real: cyanobacteria such as Anabaena use these protein bubbles to float up toward light.");
+    if(D.move==="gas"&&D.energy!=="sun")issues.push("Floating up is mostly useful for reaching light; for a chemical-eater it would carry the cell away from its food source.");
+    if(D.body==="star")good.push("Star-shaped bacteria exist: the genus <i>Stella</i> has six-pointed cells. Points add surface area for taking in food.");
+    if(D.body==="spiral")good.push("Spiral cells, like <i>Spirillum</i> and <i>Leptospira</i>, corkscrew efficiently through thick liquids and mucus.");
+    if(D.body==="coccus")good.push("Spheres are the simplest shape and the most common among the smallest cells.");
+    if(D.body==="bacillus")good.push("Rods, like E. coli, balance surface area for feeding with easy swimming.");
+    const score=Math.max(0,3-issues.length);
+    $("#notes").innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0;font-style:italic">${PRE[w]}${SUF[D.body]} ${["imaginarius","hypotheticus","inventus"][(w.length+D.body.length)%3]}</h3><span class="${WORLD[w][0]==="Real place"?"tag leaf":"warn"}" style="margin:0">${WORLD[w][0]}</span></div>
+    <p class="note" style="margin:8px 0 12px">${WORLD[w][1]}</p>
+    <div class="kv"><b>Plausibility</b><span>${"●".repeat(score)}${"○".repeat(3-score)} ${["needs rethinking","possible with changes","promising","promising"][score]}</span></div>
+    ${good.length?`<h3 style="font-size:16px;margin:14px 0 6px;color:var(--leaf)">What works</h3><ul style="margin:0;padding-left:18px">${good.map(g=>`<li>${g}</li>`).join("")}</ul>`:""}
+    ${issues.length?`<h3 style="font-size:16px;margin:14px 0 6px;color:var(--stain)">What to rethink</h3><ul style="margin:0;padding-left:18px">${issues.map(g=>`<li>${g}</li>`).join("")}</ul>`:""}
+    <p class="note" style="margin:12px 0 0">An invented organism for thinking about the limits of life. Real organisms named here are documented; the microbe you designed is not.</p>`;
+  }
+  const HV=makeView($("#hypocv"),$("#hypoeye"));HV.radius=2.4;let hFn=null;
+  function build(){
+    const st=[],col=D.energy==="sun"?[155,227,90]:D.energy==="chem"?[111,243,230]:D.energy==="eat"?[255,140,190]:[200,170,255];
+    let surf=[];
+    if(D.body==="coccus")surf=ellipsoid(700,1,1,1);
+    else if(D.body==="bacillus")surf=ellipsoid(800,1.6,.55,.55).map(s=>({p:[s.p[0],s.p[1]*(1+.6*(1-Math.abs(s.p[0])/1.6)**.2-.6),s.p[2]*(1+.6*(1-Math.abs(s.p[0])/1.6)**.2-.6)],n:s.n}));
+    else if(D.body==="spiral"){for(let i=0;i<900;i++){const u=i/900,s=u*TAU*2.5,a=(i*GOLD)%TAU,cx=-1.8+u*3.6,cy=Math.cos(s)*.5,cz=Math.sin(s)*.5,tng=norm([3.6/(TAU*2.5),-Math.sin(s)*.5,Math.cos(s)*.5]),nn=norm(cross(tng,[1,0,0])),bb=cross(tng,nn),n=add(mul(nn,Math.cos(a)),mul(bb,Math.sin(a)));surf.push({p:add([cx,cy,cz],mul(n,.22)),n});}}
+    else{surf=ellipsoid(900,1,1,1).map(s=>{const a=Math.atan2(s.p[2],s.p[0]),k=.55+.45*Math.pow(Math.max(0,Math.cos(3*a)),4);return {p:[s.p[0]*k*1.5,s.p[1]*.45,s.p[2]*k*1.5],n:s.n};});}
+    surf.forEach(s=>st.push({t:"d",p:s.p,n:s.n,r:.035,c:col,k:"mem"}));
+    if(D.move==="gas")for(let i=0;i<14;i++)st.push({t:"s",p:[Math.random()-.5,Math.random()*.4-.2,Math.random()*.4-.2],r:.13,c:[230,250,255],al:.5,k:"etc"});
+    const anchors=surf.filter((s,i)=>i%(D.move==="cilia"?3:200)===0);
+    hFn=t=>{const out=st.slice();
+      if(D.move==="flagella"){anchors.slice(0,4).forEach((a,k)=>{let prev=a.p;for(let s=1;s<=24;s++){const L=s*.08,ang=t*12+L*6+k;const p=add(add(a.p,mul(a.n,L)),[Math.cos(ang)*.08,Math.sin(ang)*.08,0]);out.push({t:"l",a:prev,b:p,c:[240,250,255],w:1.2,al:.8,k:"fla"});prev=p;}});}
+      if(D.move==="cilia")anchors.forEach(a=>{const ph=Math.sin(t*9-a.p[0]*3);out.push({t:"l",a:a.p,b:add(add(a.p,mul(a.n,.22)),[ph*.08,0,0]),c:[230,255,250],w:.7,al:.6});});
+      return out;};
+  }
+  function drawH(t){if(HV.auto&&!reduced)HV.ay+=.006;render(HV,hFn(t),{mode:"dark",bg:D.world==="vent"?"#140806":D.world==="enceladus"?"#05101c":D.world==="mars"?"#160b08":D.world==="acid"?"#0d1206":"#061018"});}
+  drawH.always=true;notes();build();visibleLoop($("#hypoeye"),drawH)();
+}
+}
+
+</script>
+</body>
+</html>
